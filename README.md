@@ -47,7 +47,7 @@ flowchart LR
 This is a modular Django monolith, not a microservice system. The `product` application retains its original app label so that existing migration history is preserved. The service layer isolates the order-placement operation; standard CRUD stays in the framework's viewsets and serializers.
 
 ```text
-E-commerce-Product-API/
+foundry-commerce/
 ├── .github/workflows/ci.yml
 ├── config/                  # Project configuration and URL routing
 │   ├── settings.py
@@ -80,8 +80,8 @@ E-commerce-Product-API/
 Prerequisites: Python 3.12, Git, and pip. Use a fresh database for the first demonstration.
 
 ```bash
-git clone https://github.com/medob6/E-commerce-Product-API.git
-cd E-commerce-Product-API
+git clone https://github.com/medob6/foundry-commerce.git
+cd foundry-commerce
 # If reviewing the modernization before merging, check out its branch first.
 python3 -m venv .venv
 source .venv/bin/activate
