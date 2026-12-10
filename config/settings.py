@@ -65,11 +65,8 @@ REST_FRAMEWORK = {
 SIMPLE_JWT = {'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30), 'REFRESH_TOKEN_LIFETIME': timedelta(days=1)}
 SPECTACULAR_SETTINGS = {'TITLE': 'E-commerce Product API', 'DESCRIPTION': 'Catalog, accounts, orders and reviews.', 'VERSION': '2.0.0'}
 if not DEBUG:
-    # The health endpoint contains no user data and is needed by the internal container probe.
-    SECURE_REDIRECT_EXEMPT = [r'^healthz/
-    CSRF_COOKIE_SECURE = True
-    SECURE_SSL_REDIRECT = os.getenv('DJANGO_SECURE_SSL_REDIRECT', 'true').lower() == 'true'
-]
+    # Keep the internal readiness probe reachable over loopback HTTP.
+    SECURE_REDIRECT_EXEMPT = [r'^healthz/$']
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = os.getenv('DJANGO_SECURE_SSL_REDIRECT', 'true').lower() == 'true'
