@@ -56,14 +56,23 @@ if [[ "$(git rev-parse refs/remotes/origin/main)" != "$target" ]]; then
 fi
 
 # Quiesce the web service before taking a pre-migration backup.
-# From this point onward failures require operator inspection. Never auto-restore data.
-trap 'echo "Deployment failed during release; inspect Docker status and the backup before recovery." >&2' ERR
+# Before migration, the original stopped container can safely be restarted.
+# Once migration begins, never auto-restore data or start schema-incompatible code.
+migration_started=0
+release_failed() {
+  echo "Deployment failed; inspect Docker status and any saved backup." >&2
+  if [[ "$migration_started" == 0 ]]; then
+    compose start web || echo "Could not restart original web container" >&2
+  fi
+}
+trap release_failed ERR
 compose stop web
 backup="$state/backups/$(date -u +%Y%m%dT%H%M%SZ)-$target.dump"
 compose exec -T db sh -c 'pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > "$backup.tmp"
 test -s "$backup.tmp"
 mv "$backup.tmp" "$backup"
 echo "Pre-migration database backup saved."
+migration_started=1
 compose run --rm --no-deps web python manage.py migrate --noinput
 compose up -d --no-build --no-deps --wait --wait-timeout 120 web
 curl --fail --silent --show-error --max-time 15 http://127.0.0.1:8000/healthz/
