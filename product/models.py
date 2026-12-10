@@ -43,3 +43,24 @@ class Review(models.Model):
 
     def __str__(self):
         return f'{self.user.username}: {self.product.name}'
+
+class Checkout(models.Model):
+    """A demo checkout; historical line prices are immutable snapshots."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='checkouts')
+    reference = models.UUIDField(unique=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    total = models.DecimalField(max_digits=12, decimal_places=2)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+
+class CheckoutLine(models.Model):
+    checkout = models.ForeignKey(Checkout, related_name='lines', on_delete=models.PROTECT)
+    product = models.ForeignKey(Product, on_delete=models.PROTECT)
+    name = models.CharField(max_length=100)
+    unit_price = models.DecimalField(max_digits=10, decimal_places=2)
+    quantity = models.PositiveIntegerField()
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=models.Q(quantity__gt=0), name='checkout_line_quantity_positive')]
