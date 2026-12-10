@@ -68,6 +68,69 @@ Copy encrypted backups off the server using an authorized method. A backup is on
 
 Review and test a new release before updating. For a single instance, stop the web service during schema changes, rebuild, run migrations once, and restart the application. Verify readiness and logs. Plan any rollback together with its schema compatibility; restoring a backup can discard data written since the backup.
 
+
+## Continuous deployment (GitHub Actions)
+
+The CI workflow includes an opt-in production job. Both test jobs must pass for the exact
+`main` SHA, including on manual dispatch. Feature branches and PRs never deploy.
+Set repository variable `FOUNDRY_CD_ENABLED=true` only after the following bootstrap.
+The deployed app's .env remains on the server; do not store it in GitHub.
+
+1. On the existing server, as the checkout owner, verify the running release and
+   `git status --short`, `sudo -n docker compose ps`, and
+   `curl -f http://127.0.0.1:8000/healthz/` from /opt/apps/foundry-commerce.
+   Keep the checkout detached at the currently deployed commit. Do not switch to
+   a new revision just to install the script.
+2. Fetch the reviewed deployment branch or main and extract its
+   `scripts/deploy-production.sh` from the reviewed commit with
+   `git show <reviewed-commit>:scripts/deploy-production.sh > /tmp/foundry-deploy`.
+   Review it, run `bash -n /tmp/foundry-deploy` and install it using
+   `sudo install -o root -g root -m 0755 /tmp/foundry-deploy /usr/local/bin/foundry-deploy`.
+   Remove the temporary copy. The production script is deliberately not executed
+   directly from the application checkout. Review and reinstall it when it changes.
+3. Generate a dedicated Ed25519 SSH key on your local computer, with no passphrase
+   for unattended CI. Never reuse your administrative key. Append only its public
+   key to the existing ubuntu user's authorized_keys as a single line:
+   `restrict,command="/usr/local/bin/foundry-deploy" ssh-ed25519 <public-key> foundry-actions`.
+   Preserve existing administrative keys. Do not use ssh-copy-id for this key,
+   because the restriction is required. Test that a non-SHA command is rejected.
+   The deploy key is limited to this script, but trusted main code and Docker
+   access remain privileged. Protect repository writes accordingly.
+4. In repository Settings → Environments, create `production` and restrict
+   deployment branches to main (where available). Add environment secret
+   `FOUNDRY_DEPLOY_KEY` containing the dedicated private key, and
+   `FOUNDRY_KNOWN_HOSTS` containing the server's verified SSH host key line:
+   `foundry.boussetta.me ssh-ed25519 <host-public-key>`. Obtain the host public key
+   from `/etc/ssh/ssh_host_ed25519_key.pub` on the already trusted SSH session.
+   Never use an unverified ssh-keyscan or disable host-key checking.
+5. Verify that GitHub's hosted runners can reach SSH under the existing network
+   policy. Do not broaden restricted SSH ingress merely to make this work;
+   a suitably restricted runner/network path may be needed. Confirm the server
+   and Actions usage remain within your intended billing limits.
+6. Set repository Actions variable `FOUNDRY_CD_ENABLED` to `true`. Merge the
+   reviewed deployment PR, or dispatch Django checks on main if already merged.
+   Check both CI jobs, the deploy job, public HTTPS and application behavior.
+
+The script locks deployments, fetches main, verifies the requested revision
+is still its tip, builds the ARM64 web image before stopping the current
+container, saves a private PostgreSQL custom-format backup, applies migrations,
+recreates the web service and checks readiness over HTTP and local TLS. The
+runner also checks public HTTPS. It does not reseed or delete the production
+volume. Short downtime is expected during migrations. A failed backup attempts
+to restart the original container; failures after migration starts require
+manual inspection, not automatic schema rollback.
+
+Backups and the last successful deployed SHA are stored in
+`~/.local/share/foundry-deploy/` on the server. Monitor disk usage, establish
+retention, encrypted off-host copies, and test restoration before real use.
+A backup is not a tested recovery plan. Compose configuration changes
+are intentionally blocked by the script pending manual infrastructure review;
+after a successful manual release update the deployed-sha marker to its exact SHA.
+Do not modify the marker merely to bypass the guard. For recovery, disable CD,
+inspect the database migration state, logs and backup, and decide whether a
+forward fix or compatible rollback is appropriate. Do not blindly restore or
+delete the volume.
+
 ## Release checklist
 
 - GitHub Actions passing for the exact commit.
