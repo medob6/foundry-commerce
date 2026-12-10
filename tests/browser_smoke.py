@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 from uuid import uuid4
+from urllib.parse import urljoin
 from playwright.sync_api import sync_playwright, expect
 
 BASE = os.getenv('FOUNDRY_TEST_URL', 'http://127.0.0.1:8000')
@@ -13,6 +14,15 @@ with sync_playwright() as playwright:
         page = context.new_page()
         page.goto(BASE, wait_until='networkidle')
         expect(page.locator('.product')).to_have_count(8)
+        # Request the rendered, manifest-resolved URLs served by WhiteNoise.
+        for selector in ('link[rel="icon"][href$=".ico"]',
+                         'link[rel="icon"][sizes="32x32"]',
+                         'link[rel="icon"][type="image/svg+xml"]',
+                         'link[rel="apple-touch-icon"][sizes="180x180"]'):
+            icon = page.locator(selector)
+            assert icon.count() == 1, f'Missing favicon link: {selector}'
+            response = page.request.get(urljoin(page.url, icon.get_attribute('href')))
+            assert response.status == 200, f'Favicon returned {response.status}: {response.url}'
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Horizontal page overflow'
         page.locator('img').evaluate_all('(images) => images.forEach(i => i.loading = "eager")')
         page.wait_for_function('Array.from(document.images).every(i => i.complete)')
