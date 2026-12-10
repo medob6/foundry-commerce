@@ -31,7 +31,16 @@ compose() { sudo -n docker compose "$@"; }
 sudo -n docker info >/dev/null
 test -f .env
 # Do not automatically apply infrastructure/volume configuration changes.
-if ! git diff --quiet HEAD "$target" -- compose.yaml; then
+if [[ ! -f "$state/deployed-sha" ]]; then
+  # On first setup the operator must be on the known live revision.
+  git rev-parse HEAD > "$state/deployed-sha"
+fi
+baseline="$(cat "$state/deployed-sha")"
+if [[ ! "$baseline" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "Invalid deployed revision marker" >&2
+  exit 1
+fi
+if ! git diff --quiet "$baseline" "$target" -- compose.yaml; then
   echo "Compose configuration changed; review and deploy infrastructure manually" >&2
   exit 1
 fi
@@ -59,7 +68,7 @@ compose run --rm --no-deps web python manage.py migrate --noinput
 compose up -d --no-build --no-deps --wait --wait-timeout 120 web
 curl --fail --silent --show-error --max-time 15 http://127.0.0.1:8000/healthz/
 echo
-curl --fail --silent --show-error --max-time 20 https://foundry.boussetta.me/healthz/
+curl --fail --silent --show-error --max-time 20 --resolve foundry.boussetta.me:443:127.0.0.1 https://foundry.boussetta.me/healthz/
 echo
 printf '%s\n' "$target" > "$state/deployed-sha"
 echo "Deployed $target"
