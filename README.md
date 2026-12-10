@@ -2,7 +2,7 @@
 
 Foundry is a streetwear storefront and Django REST Framework portfolio project. Its catalog, customers, and orders are synthetic: checkout collects no payment details and does not ship products.
 
-The application combines server-rendered Django pages with the existing versioned-by-convention `/api/` endpoints. It includes catalog search, category filtering, sorting and pagination; product details; a session-based multi-item bag; accounts; and demo checkout with transactional inventory checks and price snapshots. The legacy single-product order API remains available.
+The application combines server-rendered Django pages with the existing `/api/` endpoints. It includes catalog search, category filtering, sorting and pagination; product details; a session-based multi-item bag; accounts; and demo checkout with transactional inventory checks and price snapshots. The legacy single-product order API remains available.
 
 ## Local development
 
@@ -14,13 +14,12 @@ source .venv/bin/activate
 pip install -r requirements.txt
 export DJANGO_DEBUG=true
 python manage.py migrate
-python manage.py seed_demo
 python manage.py runserver
 ```
 
-Open http://127.0.0.1:8000/. Create an account through the storefront. `seed_demo` adds 24 synthetic products without changing matching existing products or resetting stock. SQLite is the default; set `POSTGRES_HOST`, `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD` to use PostgreSQL. Copy `.env.example` for the full configuration. Never use development credentials in production.
+Open http://127.0.0.1:8000/. Create an account through the storefront. Migration `0005` adds up to 24 synthetic products; `seed_demo` is an optional additive repair command. Both preserve matching existing products and their stock, prices, and descriptions. SQLite is the default; set `POSTGRES_HOST`, `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD` to use PostgreSQL. Copy `.env.example` for the full configuration. Never use development credentials in production.
 
-For Docker, follow [deployment instructions](docs/deployment.md). The existing Compose, Gunicorn, WhiteNoise and CI/CD configuration is retained. A container build collects static assets; migrations and the optional seed command are explicit operations.
+For Docker, follow [deployment instructions](docs/deployment.md). The existing Compose, Gunicorn, WhiteNoise and CI/CD configuration is retained. A container build collects static assets; migrations are an explicit operation and initialize the synthetic catalog.
 
 ## Testing
 

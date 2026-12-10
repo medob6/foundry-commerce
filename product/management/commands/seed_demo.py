@@ -44,11 +44,12 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         created = 0
         for category, name, price, image, stock in ITEMS:
-            group, _ = Category.objects.get_or_create(name=category)
-            _, was_created = Product.objects.get_or_create(
-                name=name, category=group,
-                defaults={'price': price, 'description': DESCRIPTIONS[category],
-                          'stock_quantity': stock, 'image_url': f'/static/product/images/{image}.webp'},
-            )
-            created += was_created
+            group = Category.objects.filter(name=category).order_by('pk').first()
+            if group is None:
+                group = Category.objects.create(name=category)
+            if not Product.objects.filter(name=name, category__name=category).exists():
+                Product.objects.create(name=name, category=group, price=price,
+                                       description=DESCRIPTIONS[category], stock_quantity=stock,
+                                       image_url=f'/static/product/images/{image}.webp')
+                created += 1
         self.stdout.write(self.style.SUCCESS(f'Demo catalog ready ({created} products added; existing records unchanged).'))
