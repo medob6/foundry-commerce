@@ -90,3 +90,16 @@ class StoreTests(APITestCase):
 
     def test_storefront(self):
         self.assertEqual(self.client.get('/').status_code, 200)
+
+    def test_health_endpoint(self):
+        self.assertEqual(self.client.get(reverse('health')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('health')).json(), {'status': 'ok'})
+        self.assertEqual(self.client.post(reverse('health')).status_code, 405)
+
+    def test_health_database_unavailable(self):
+        from unittest.mock import patch
+        from django.db.utils import OperationalError
+        with patch('config.health.connection.cursor', side_effect=OperationalError('offline')):
+            response = self.client.get(reverse('health'))
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json(), {'status': 'unavailable'})

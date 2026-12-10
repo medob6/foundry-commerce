@@ -11,7 +11,7 @@ Foundry is a demonstration storefront, not a real payment or fulfillment platfor
 - Staff-only catalog management through the REST API and Django admin.
 - Authenticated single-product orders with server-assigned ownership and transactional stock reduction.
 - Public product reviews with authenticated creation and owner/staff-only editing and deletion.
-- Responsive storefront: catalog search, category selection, sorting, registration, sign-in, demo ordering and order history.
+- Responsive storefront: catalog search, category selection, sorting, registration, sign-in, demo ordering quantity selection, and order history.
 - OpenAPI schema and interactive Swagger UI.
 - SQLite for quick local development; optional PostgreSQL configuration for more representative database testing.
 - API regression tests and a GitHub Actions workflow for SQLite and PostgreSQL.
@@ -118,7 +118,7 @@ Create a staff administrator with `python manage.py createsuperuser`. The seed c
 | `POSTGRES_PORT` | PostgreSQL port, default 5432 |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Database credentials |
 
-Never commit `.env`, the database, user data or private credentials. Production deployment requires an HTTPS-capable server, a production WSGI/ASGI setup, static-file serving, secret management, database backups and appropriate operational configuration. The supplied development server is not a production deployment.
+Never commit `.env`, the database, user data or private credentials. Production deployment requires an HTTPS-capable server, a production WSGI/ASGI setup, static-file serving, secret management, database backups and appropriate operational configuration. The supplied development server is not a production deployment. For the container-based production runtime, see [Deployment guide](docs/deployment.md).
 
 ## REST API reference
 
@@ -234,10 +234,10 @@ python manage.py test
 
 The regression suite covers catalog access, filtering, staff-only writes, registration and token refresh, order ownership, stock changes, insufficient stock, zero quantity, review ownership, account isolation and the storefront route. GitHub Actions is configured to run the checks on Python 3.12 and execute the API tests against SQLite and PostgreSQL.
 
-The modernization package was syntax-checked, but the Django test suite and browser behavior have not yet been verified in the authoring environment. Run the checks locally and verify CI before merging or presenting this as a finished project.
+Check the GitHub Actions results for the exact revision you intend to deploy. The deployment smoke job builds the containers, migrates and seeds a temporary PostgreSQL database, checks readiness, and exercises the responsive storefront with Playwright. CI is not a substitute for testing the target server, TLS, backups and restore procedures.
 
 ## Project history and future work
 
 The original project was my introduction to backend development during the ALX Back-End program. It taught me REST design, relational data modeling, Django ORM, serializers, authentication, permissions and automated tests. This second iteration revisits the same codebase with a stronger focus on reliability, authorization and maintainability.
 
-Potential next steps: concurrent PostgreSQL integration tests, dependency lockfile, Docker-based development, multi-item cart and checkout, price snapshots, explicit order states and cancellation, richer storefront product detail/review screens, accessibility testing, and a deployed demo with screenshots. These features are not claimed as implemented.
+Potential next steps: concurrent PostgreSQL integration tests, dependency lockfile, multi-item cart and checkout, price snapshots, explicit order states and cancellation, richer storefront product detail/review screens, accessibility testing, and a deployed demo with screenshots. These features are not claimed as implemented.
