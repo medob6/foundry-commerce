@@ -1,12 +1,34 @@
-# FOUNDRY — Built for the everyday
+# Foundry Commerce
 
-Foundry is a streetwear storefront and Django REST Framework portfolio project. Its catalog, customers, and orders are synthetic: checkout collects no payment details and does not ship products.
+Foundry Commerce is an ALX backend capstone revisited as a Django REST Framework API and a demo streetwear storefront. It covers catalog search and filtering, accounts, a session-based shopping bag, and transactional checkout. The catalog is synthetic and checkout collects no payment details.
 
-The application combines server-rendered Django pages with the existing `/api/` endpoints. It includes catalog search, category filtering, sorting and pagination; product details; a session-based multi-item bag; accounts; and demo checkout with transactional inventory checks and price snapshots. The legacy single-product order API remains available.
+[Live storefront](https://foundry.boussetta.me/) · [API documentation](https://foundry.boussetta.me/api/docs/) · [GitHub Actions](https://github.com/medob6/foundry-commerce/actions/workflows/ci.yml)
+
+![Foundry Commerce desktop storefront](docs/screenshots/desktop.png)
+
+[Mobile storefront screenshot](docs/screenshots/mobile.png)
+
+## Review the demo
+
+Browse the catalog, try category or price filters, and inspect the API schema without signing in. Use a local instance and a synthetic account to try the shopping bag and checkout.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser["Browser"] --> Storefront["Django storefront and session bag"]
+    Client["API client"] --> API["DRF API and JWT authentication"]
+    Storefront --> Checkout["Checkout service"]
+    API --> Orders["Legacy order service"]
+    Checkout --> DB[("PostgreSQL or local SQLite")]
+    Orders --> DB
+```
+
+Storefront checkout calculates prices from current product records, validates stock, and writes checkout lines and inventory changes in one transaction. On PostgreSQL, the service locks the product rows during checkout. The original single-product order API uses a separate order path. See the [technical report](docs/implementation-report.md) for the data model, local demo boundaries, and test coverage.
 
 ## Local development
 
-Requirements: Python 3.12+ and optionally PostgreSQL or Docker Compose.
+Use Python 3.12 or newer. SQLite works out of the box. The deployment and concurrent checkout checks use PostgreSQL.
 
 ```sh
 python -m venv .venv
@@ -19,9 +41,11 @@ python manage.py runserver
 
 Open http://127.0.0.1:8000/. Create an account through the storefront. Migration `0005` adds up to 24 synthetic products; `seed_demo` is an optional additive repair command. Both preserve matching existing products and their stock, prices, and descriptions. SQLite is the default; set `POSTGRES_HOST`, `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD` to use PostgreSQL. Copy `.env.example` for the full configuration. Never use development credentials in production.
 
-For Docker, follow [deployment instructions](docs/deployment.md). The existing Compose, Gunicorn, WhiteNoise and CI/CD configuration is retained. A container build collects static assets; migrations are an explicit operation and initialize the synthetic catalog.
+For Docker, follow [deployment instructions](docs/deployment.md). The container build collects static assets. Run migrations explicitly to initialize the synthetic catalog. The deployment uses Gunicorn and WhiteNoise.
 
 ## Testing
+
+Collect static assets before running the Django suite so the storefront tests can resolve the asset manifest.
 
 ```sh
 DJANGO_DEBUG=true python manage.py collectstatic --noinput
