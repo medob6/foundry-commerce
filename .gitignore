@@ -3,7 +3,12 @@
 venv/
 __pycache__/
 *.py[cod]
+*.sqlite
+*.sqlite-*
 *.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
 
 .env
 .env.*
@@ -15,3 +20,6 @@ __pycache__/
 .vscode/
 .idea/
 
+
+foundry-backup.sql
+*.dump
