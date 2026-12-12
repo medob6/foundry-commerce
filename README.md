@@ -41,6 +41,8 @@ python manage.py runserver
 
 Open http://127.0.0.1:8000/. Create an account through the storefront. Migration `0005` adds up to 24 synthetic products; `seed_demo` is an optional additive repair command. Both preserve matching existing products and their stock, prices, and descriptions. SQLite is the default; set `POSTGRES_HOST`, `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD` to use PostgreSQL. Copy `.env.example` for the full configuration. Never use development credentials in production.
 
+For local debug runs, Django generates a signing key for the current process. Set a unique `DJANGO_SECRET_KEY` in your ignored `.env` if you want sessions and tokens to survive a restart. Docker and non-debug runs require an explicit key.
+
 For Docker, follow [deployment instructions](docs/deployment.md). The container build collects static assets. Run migrations explicitly to initialize the synthetic catalog. The deployment uses Gunicorn and WhiteNoise.
 
 ## Testing

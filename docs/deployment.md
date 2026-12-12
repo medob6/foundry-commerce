@@ -61,7 +61,8 @@ Before applying updates, create a backup and test it on an isolated database. Ex
 
 ```sh
 umask 077
-docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > foundry-backup.sql
+backup_path=$(mktemp ../foundry-backup.XXXXXX)
+docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > "$backup_path"
 ```
 
 Copy encrypted backups off the server using an authorized method. A backup is only useful if you can restore it. Do not use `docker compose down --volumes` on a deployment: that removes the database volume.
